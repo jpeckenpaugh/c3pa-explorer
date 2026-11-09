@@ -309,12 +309,11 @@ async function runShowcase() {
     const cardThumbWebP = path.join(DEMOS_DIR, 'thumb.webp');
     await generateWebPThumbnail(helperBrowser, sourceStill, cardThumbWebP);
 
-    // Copy thumbnail to root, beta-livive-net, livive-net, and repo root
+    // Copy thumbnail to the backend source and the public www checkout
     const rootThumb = path.resolve(REPO_ROOT, '../thumbnails/c3pa-explorer.webp');
-    const betaThumb = path.resolve(REPO_ROOT, '../beta-livive-net/thumbnails/c3pa-explorer.webp');
-    const liviveThumb = path.resolve(REPO_ROOT, '../livive-net/thumbnails/c3pa-explorer.webp');
+    const wwwThumb = path.resolve(REPO_ROOT, '../www-livive-net/thumbnails/c3pa-explorer.webp');
 
-    for (const tPath of [rootThumb, betaThumb, liviveThumb]) {
+    for (const tPath of [rootThumb, wwwThumb]) {
       if (fs.existsSync(path.dirname(tPath))) {
         fs.copyFileSync(cardThumbWebP, tPath);
         console.log(`[Thumbnail] Copied to ${tPath}`);
