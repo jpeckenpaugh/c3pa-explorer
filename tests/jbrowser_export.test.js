@@ -16,14 +16,15 @@ import { parseUnitParams } from "../frontend/sqljs/js/query/filters.js";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(HERE);
 const SQLJS_DIR = path.join(ROOT, "frontend", "sqljs", "vendor", "sql.js");
-const builds = JSON.parse(fs.readFileSync(path.join(ROOT, "builds.json"), "utf8"));
+const SNAPSHOTS_DIR = path.join(ROOT, "snapshots");
+const builds = JSON.parse(fs.readFileSync(path.join(SNAPSHOTS_DIR, "builds.json"), "utf8"));
 const entry = builds.builds[0];
 
 let sql;
 let db;
 
 test("export: open canonical snapshot", async () => {
-  const archive = new Uint8Array(fs.readFileSync(path.join(ROOT, entry.file)));
+  const archive = new Uint8Array(fs.readFileSync(path.join(SNAPSHOTS_DIR, entry.file)));
   const { bytes } = await extractSingleDbFromTarGz(archive);
   sql = await initSqlJs({ locateFile: (f) => path.join(SQLJS_DIR, f) });
   db = new sql.Database(bytes);

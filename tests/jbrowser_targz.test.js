@@ -19,9 +19,10 @@ const ROOT = path.dirname(HERE);
 const SQLJS_DIR = path.join(ROOT, "frontend", "sqljs", "vendor", "sql.js");
 
 // Canonical archive name from builds.json (db short-hash prefix).
-const builds = JSON.parse(fs.readFileSync(path.join(ROOT, "builds.json"), "utf8"));
+const SNAPSHOTS_DIR = path.join(ROOT, "snapshots");
+const builds = JSON.parse(fs.readFileSync(path.join(SNAPSHOTS_DIR, "builds.json"), "utf8"));
 const entry = builds.builds[0];
-const ARCHIVE_PATH = path.join(ROOT, entry.file);
+const ARCHIVE_PATH = path.join(SNAPSHOTS_DIR, entry.file);
 
 const gzBytes = new Uint8Array(fs.readFileSync(ARCHIVE_PATH));
 

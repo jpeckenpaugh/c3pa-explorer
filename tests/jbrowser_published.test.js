@@ -13,9 +13,10 @@ import { extractSingleDbFromTarGz, isGzipBytes } from "../frontend/sqljs/js/core
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(HERE);
 
-const builds = JSON.parse(fs.readFileSync(path.join(ROOT, "builds.json"), "utf8"));
+const SNAPSHOTS_DIR = path.join(ROOT, "snapshots");
+const builds = JSON.parse(fs.readFileSync(path.join(SNAPSHOTS_DIR, "builds.json"), "utf8"));
 const entry = builds.builds[0];
-const archiveBytes = new Uint8Array(fs.readFileSync(path.join(ROOT, entry.file)));
+const archiveBytes = new Uint8Array(fs.readFileSync(path.join(SNAPSHOTS_DIR, entry.file)));
 
 test("published: pickLatest returns the newest version entry", () => {
   const catalog = {
