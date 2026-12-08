@@ -4,11 +4,12 @@
 
 **Live demo:** [c3pa.livive.net](https://c3pa.livive.net/) · **Project page:** [livive.net / C3PA Explorer](https://www.livive.net/#project=c3pa-explorer) · **GitHub Pages:** [jpeckenpaugh.github.io/c3pa-explorer](https://jpeckenpaugh.github.io/c3pa-explorer/)
 
-<a href="https://c3pa.livive.net/">
-  <video src="https://raw.githubusercontent.com/jpeckenpaugh/c3pa-explorer/main/demos/latest/demo.webm" controls muted loop playsinline width="728" poster="https://raw.githubusercontent.com/jpeckenpaugh/c3pa-explorer/main/demos/latest/thumb.webp"></video>
-</a>
-
-*30s showcase demo (hosted in this repo). Click the video or use the [live interactive demo](https://c3pa.livive.net/).*
+<p>
+  <a href="https://c3pa.livive.net/">
+    <img src="demos/latest/demo.gif" alt="30-second C3PA Explorer demo: dashboard, snapshot audit, document browser, annotation provenance, and export slicer" width="728">
+  </a>
+</p>
+<p><sub>30-second demo · <a href="https://c3pa.livive.net/">Live demo</a> · <a href="https://www.livive.net/#project=c3pa-explorer">LIVIVE project page</a></sub></p>
 
 [![CI and Deploy to Pages](https://github.com/jpeckenpaugh/c3pa-explorer/actions/workflows/pages.yml/badge.svg)](https://github.com/jpeckenpaugh/c3pa-explorer/actions/workflows/pages.yml)
 
