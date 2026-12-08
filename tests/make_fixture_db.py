@@ -26,7 +26,9 @@ sys.path.insert(0, ROOT)
 
 from backend.db import SCHEMA  # noqa: E402
 
-DEFAULT_ARCHIVE = os.path.join(ROOT, "c3pa-db_v0.1_663586da.tar.gz")
+DEFAULT_ARCHIVE = os.path.join(ROOT, "snapshots", "c3pa-db_v0.1_663586da.tar.gz")
+if not os.path.exists(DEFAULT_ARCHIVE):
+    DEFAULT_ARCHIVE = os.path.join(ROOT, "c3pa-db_v0.1_663586da.tar.gz")
 DEFAULT_OUT = os.path.join(ROOT, "data", "explorer.db")
 
 MANIFEST_SCHEMA = "CREATE TABLE IF NOT EXISTS manifest (key TEXT PRIMARY KEY, value TEXT)"
@@ -44,8 +46,13 @@ def parse_args(argv):
 
 def archive_path_from_registry():
     try:
-        builds = json.load(open(os.path.join(ROOT, "builds.json"), encoding="utf-8"))
-        return os.path.join(ROOT, builds["builds"][0]["file"])
+        bpath = os.path.join(ROOT, "snapshots", "builds.json")
+        if not os.path.exists(bpath):
+            bpath = os.path.join(ROOT, "builds.json")
+        builds = json.load(open(bpath, encoding="utf-8"))
+        name = builds["builds"][0]["file"]
+        p = os.path.join(ROOT, "snapshots", name)
+        return p if os.path.exists(p) else os.path.join(ROOT, name)
     except Exception:
         return DEFAULT_ARCHIVE
 

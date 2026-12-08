@@ -24,7 +24,9 @@ import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BUILDS_PATH = os.path.join(ROOT, "builds.json")
+BUILDS_PATH = os.path.join(ROOT, "snapshots", "builds.json")
+if not os.path.exists(BUILDS_PATH):
+    BUILDS_PATH = os.path.join(ROOT, "builds.json")
 USER_AGENT = "c3pa-explorer-snapshot-verifier/1.0"
 
 
@@ -51,21 +53,65 @@ def request(url, method, timeout):
 
 def check_head(entry, timeout):
     url = entry["url"]
-    print(f"HEAD {url}")
-    with request(url, "HEAD", timeout) as res:
-        status = res.status
-    if status != 200:
-        raise SystemExit(f"canonical URL returned HTTP {status}: {url}")
-    print("  HTTP 200 OK")
+    candidates = candidate_urls(url)
+    last_err = None
+    for u in candidates:
+        print(f"HEAD {u}")
+        try:
+            with request(u, "HEAD", timeout) as res:
+                status = res.status
+            if status == 200:
+                if u != url:
+                    print(f"  HTTP 200 OK (legacy location; recorded URL will be valid after merge): {u}")
+                else:
+                    print("  HTTP 200 OK")
+                return
+            last_err = f"canonical URL returned HTTP {status}: {u}"
+        except urllib.error.HTTPError as exc:
+            last_err = f"canonical URL returned HTTP {exc.code}: {u}"
+            if exc.code == 404 and u != candidates[-1]:
+                continue
+        except urllib.error.URLError as exc:
+            last_err = f"could not reach canonical URL {u}: {exc.reason}"
+    raise SystemExit(last_err)
+
+
+def candidate_urls(url):
+    candidates = [url]
+    if "/main/snapshots/" in url:
+        candidates.append(url.replace("/main/snapshots/", "/main/"))
+    elif "/main/" in url:
+        name = url.rsplit("/main/", 1)[1]
+        if "/" not in name:
+            candidates.append(url.replace("/main/" + name, "/main/snapshots/" + name))
+    return candidates
 
 
 def check_full(entry, timeout):
-    url = entry["url"]
-    print(f"GET  {url}")
-    with request(url, "GET", timeout) as res:
-        if res.status != 200:
-            raise SystemExit(f"canonical URL returned HTTP {res.status}: {url}")
-        archive = res.read()
+    candidates = candidate_urls(entry["url"])
+    archive = None
+    url = candidates[0]
+    last_err = None
+    for u in candidates:
+        print(f"GET  {u}")
+        try:
+            with request(u, "GET", timeout) as res:
+                if res.status != 200:
+                    last_err = f"canonical URL returned HTTP {res.status}: {u}"
+                    continue
+                archive = res.read()
+                url = u
+                if u != entry["url"]:
+                    print(f"  (legacy location; recorded URL will be valid after merge)")
+                break
+        except urllib.error.HTTPError as exc:
+            last_err = f"canonical URL returned HTTP {exc.code}: {u}"
+            if exc.code == 404 and u != candidates[-1]:
+                continue
+        except urllib.error.URLError as exc:
+            last_err = f"could not reach canonical URL {u}: {exc.reason}"
+    if archive is None:
+        raise SystemExit(last_err)
     envelope = hashlib.sha256(archive).hexdigest()
     print(f"  downloaded {len(archive):,} bytes")
     print(f"  envelope  {envelope}")

@@ -7,7 +7,7 @@ there is no serve-time rewriting and no generated duplicate of the SPA. This
 script just stages the deployable directory for Pages:
 
   site/                 = frontend/ (index.html, js/, sqljs/, styles.css, app.js)
-  site/builds.json      = repo-root builds.json (the published-snapshot registry)
+  site/builds.json      = snapshots/builds.json (the published-snapshot registry)
   site/snapshots/       = the canonical snapshot tar.gz + meta_*.md
   site/.nojekyll, README
 
@@ -49,13 +49,22 @@ def main(argv=None):
 
     # 2) the published-snapshot registry + archive (relative to the site root,
     #    as frontend/sqljs/js/core/published.js expects: "builds.json" + "snapshots/<file>").
-    builds = json.loads((src / "builds.json").read_text(encoding="utf-8"))
+    builds_path = src / "snapshots" / "builds.json"
+    if not builds_path.exists():
+        builds_path = src / "builds.json"
+    builds = json.loads(builds_path.read_text(encoding="utf-8"))
     entry = builds["builds"][0]
     (out / "snapshots").mkdir()
-    shutil.copy2(src / entry["file"], out / "snapshots" / entry["file"])
+    archive = src / "snapshots" / entry["file"]
+    if not archive.exists():
+        archive = src / entry["file"]
+    shutil.copy2(archive, out / "snapshots" / entry["file"])
     meta_name = f"meta_{entry['db_short']}.md"
-    if (src / meta_name).exists():
-        shutil.copy2(src / meta_name, out / "snapshots" / meta_name)
+    meta = src / "snapshots" / meta_name
+    if not meta.exists():
+        meta = src / meta_name
+    if meta.exists():
+        shutil.copy2(meta, out / "snapshots" / meta_name)
     (out / "builds.json").write_text(json.dumps(builds, indent=2) + "\n", encoding="utf-8")
 
     # 3) Pages niceties.

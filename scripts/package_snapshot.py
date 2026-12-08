@@ -32,14 +32,14 @@ def parse_args(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--zip", default="explorer.zip", help="pure source zip (single .db entry)")
     ap.add_argument("--version", default="v0.1", help="snapshot version tag, e.g. v0.1")
-    ap.add_argument("--out-dir", default=".", help="where to write the tar.gz + meta")
-    ap.add_argument("--builds", default="builds.json", help="registry json to update/append")
+    ap.add_argument("--out-dir", default="snapshots", help="where to write the tar.gz + meta")
+    ap.add_argument("--builds", default="snapshots/builds.json", help="registry json to update/append")
     ap.add_argument("--sha-length", type=int, default=8, help="short-hash prefix length for names")
     ap.add_argument("--db-name", default="explorer.db", help="member name for the db inside the archive")
     ap.add_argument("--archive-prefix", default="c3pa-db", help="archive name prefix (canonical URL uses this)")
     ap.add_argument("--canonical-prefix",
-                    default="https://raw.githubusercontent.com/jpeckenpaugh/c3pa-explorer/main",
-                    help="raw base URL where the published archive lives (no /snapshots suffix)")
+                    default="https://raw.githubusercontent.com/jpeckenpaugh/c3pa-explorer/main/snapshots",
+                    help="base URL where the published archive lives (canonical snapshots/ location)")
     return ap.parse_args(argv)
 
 

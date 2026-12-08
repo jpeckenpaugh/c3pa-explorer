@@ -55,10 +55,13 @@ def favicon():
 # auto-load the local snapshot even when served by the backend.
 @app.get("/builds.json", include_in_schema=False)
 def builds_json():
-    return FileResponse(os.path.join(ROOT, "builds.json"))
+    p = os.path.join(ROOT, "snapshots", "builds.json")
+    if not os.path.exists(p):
+        p = os.path.join(ROOT, "builds.json")
+    return FileResponse(p)
 
 
-app.mount("/snapshots", StaticFiles(directory=str(ROOT)), name="snapshots")
+app.mount("/snapshots", StaticFiles(directory=os.path.join(ROOT, "snapshots")), name="snapshots")
 
 # Static SPA mounts LAST — everything above (API routers, /builds.json,
 # /snapshots) is registered first so it wins over the "/" fallback. Mount

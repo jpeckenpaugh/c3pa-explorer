@@ -10,8 +10,8 @@ the bytes on disk are served verbatim.
 Path map:
   /              → frontend/index.html
   /js/*, /sqljs/*, /styles.css, /app.js → frontend/*
-  /builds.json   → repo-root builds.json (the published-snapshot registry)
-  /snapshots/*   → repo-root c3pa-db_*.tar.gz / meta_*.md
+  /builds.json   → snapshots/builds.json (the published-snapshot registry)
+  /snapshots/*   → snapshots/ c3pa-db_*.tar.gz / meta_*.md
   /favicon.ico   → 204
 """
 import argparse
@@ -46,10 +46,12 @@ class FrontendHandler(SimpleHTTPRequestHandler):
         if path == "/":
             return FRONTEND_DIR / "index.html"
         if path == "/builds.json":
-            return ROOT / "builds.json"
+            p = ROOT / "snapshots" / "builds.json"
+            return p if p.exists() else ROOT / "builds.json"
         if path.startswith("/snapshots/"):
-            # c3pa-db_*.tar.gz / meta_*.md live at the repo root
-            return ROOT / path[len("/snapshots/"):]
+            name = path[len("/snapshots/"):]
+            p = ROOT / "snapshots" / name
+            return p if p.exists() else ROOT / name
         if path.startswith("/static/"):
             return FRONTEND_DIR / path[len("/static/"):]
         return FRONTEND_DIR / path.lstrip("/")
