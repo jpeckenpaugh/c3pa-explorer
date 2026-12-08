@@ -41,3 +41,7 @@ The browser edition also runs on GitHub Pages and loads a hash-verified snapshot
 Code is open source. Data and annotations remain under the C3PA dataset's terms; cite the C3PA paper (EMNLP 2024) if you use derived data:
 
 > Musa, M. B., Winston, S. M., Allen, G., Schiller, J., Moore, K., Quick, S., Melvin, J., Srinivasan, P., Diamantis, M. E., Nithyanand, R. (2024). *C3PA: An Open Dataset of Expert-Annotated and Regulation-Aware Privacy Policies to Enable Scalable Regulatory Compliance Audits.* EMNLP 2024.
+
+-----
+
+[![Mapped by AI-Atlas](https://getaiatlas.com/api/badge/jpeckenpaugh/c3pa-explorer)](https://getaiatlas.com/projects/jpeckenpaugh/c3pa-explorer)
