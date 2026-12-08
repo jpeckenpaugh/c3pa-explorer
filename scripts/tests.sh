@@ -15,7 +15,7 @@ if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
     if [ -n "${PYTHON:-}" ]; then
         echo "Error: PYTHON=$PYTHON_BIN is not executable."
     else
-        echo "Error: .venv not found. Run ./install.sh first (or set PYTHON=...)."
+        echo "Error: .venv not found. Run ./scripts/install.sh first (or set PYTHON=...)."
     fi
     exit 1
 fi

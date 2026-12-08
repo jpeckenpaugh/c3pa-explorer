@@ -3,13 +3,13 @@
 
 # Local (no Docker required) -------------------------------------------------
 install:
-	./install.sh
+	./scripts/install.sh
 
 run:
-	./run.sh
+	./scripts/run.sh
 
 test:
-	./tests.sh
+	./scripts/tests.sh
 
 fixture-db:
 	python3 tests/make_fixture_db.py --out data/explorer.db
@@ -26,7 +26,7 @@ serve-static:
 # Pass through script args, e.g.:
 #   make parse ARGS="--source /path/to/c3pa-llm-policies-dataset --db data/explorer.db"
 parse:
-	./parse.sh $(ARGS)
+	./scripts/parse.sh $(ARGS)
 
 clean:
 	rm -rf site tests/expected
@@ -35,19 +35,19 @@ clean:
 
 # Docker wrappers (existing local scripts remain the source of truth) --------
 docker-build:
-	docker compose build
+	docker compose -f docker/docker-compose.yml build
 
 docker-up:
-	docker compose up --build
+	docker compose -f docker/docker-compose.yml up --build
 
 docker-down:
-	docker compose down
+	docker compose -f docker/docker-compose.yml down
 
 docker-run:
-	docker compose run --rm --service-ports app
+	docker compose -f docker/docker-compose.yml run --rm --service-ports app
 
 docker-test:
-	docker compose --profile test run --rm test
+	docker compose -f docker/docker-compose.yml --profile test run --rm test
 
 docker-shell:
-	docker compose run --rm --entrypoint sh app
+	docker compose -f docker/docker-compose.yml run --rm --entrypoint sh app

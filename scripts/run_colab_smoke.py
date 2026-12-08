@@ -2,7 +2,7 @@
 """Execute the Colab notebook as a small smoke build and stamp provenance.
 
 Dev-only helper (not needed by CI or the runtime): it executes
-`notebooks/build_snapshot_colab.ipynb` with nbclient in a throwaway directory,
+`docs/notebooks/build_snapshot_colab.ipynb` with nbclient in a throwaway directory,
 then rewrites the "Last verified" markdown cell with the real runtime, dataset
 commit, schema version, code revision, MAX_DOCS, and counts. The resulting
 notebook keeps only text/count/hash outputs; `explorer.db` stays outside the

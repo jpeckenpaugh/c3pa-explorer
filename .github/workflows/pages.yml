@@ -56,7 +56,7 @@ jobs:
         env:
           C3PA_DB_PATH: data/explorer.db
           PYTHON: python
-        run: ./tests.sh
+        run: ./scripts/tests.sh
 
   deploy:
     needs: test

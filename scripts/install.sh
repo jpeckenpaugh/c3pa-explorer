@@ -36,5 +36,5 @@ echo "Building SQLite database (re-extracting & aligning dataset)..."
 
 echo ""
 echo "=== Installation complete! ==="
-echo "Run test suite: ./tests.sh"
-echo "Start server:    ./run.sh"
+echo "Run test suite: ./scripts/tests.sh"
+echo "Start server:    ./scripts/run.sh"

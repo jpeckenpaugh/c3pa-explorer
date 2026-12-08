@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Generate notebooks/build_snapshot_colab.ipynb (standalone Colab snapshot builder).
+"""Generate docs/notebooks/build_snapshot_colab.ipynb (standalone Colab snapshot builder).
 
-Follows the qsbc pattern (scripts/build_colab_notebook.py -> notebooks/*.ipynb).
+Follows the qsbc pattern (scripts/build_colab_notebook.py -> docs/notebooks/*.ipynb).
 This POC repo has no git remote, so the four backend files needed by the ingest
 path (backend/__init__.py, backend/db.py, backend/extract.py, backend/ingest.py)
 are VENDORED into the notebook as generated %%writefile cells, read from this
