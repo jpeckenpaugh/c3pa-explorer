@@ -26,7 +26,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 GENERATOR = os.path.join(HERE, "build_colab_notebook.py")
-NOTEBOOK = os.path.join(ROOT, "notebooks", "build_snapshot_colab.ipynb")
+NOTEBOOK = os.path.join(ROOT, "docs", "notebooks", "build_snapshot_colab.ipynb")
 
 # The manifest cell bakes the repo revision at generation time. It is volatile
 # by design (regeneration on a new commit must not fail the sync check).

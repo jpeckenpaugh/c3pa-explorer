@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-NOTEBOOK_DIR = os.path.join(ROOT, "notebooks")
+NOTEBOOK_DIR = os.path.join(ROOT, "docs", "notebooks")
 OUT = os.path.join(NOTEBOOK_DIR, "build_snapshot_colab.ipynb")
 
 # Agreed snapshot schema version. The SAME literal must live in exactly two

@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-NOTEBOOK = os.path.join(ROOT, "notebooks", "build_snapshot_colab.ipynb")
+NOTEBOOK = os.path.join(ROOT, "docs", "notebooks", "build_snapshot_colab.ipynb")
 
 MAX_DOCS_LINE = re.compile(r"(?m)^MAX_DOCS = .*$")
 DATASET_COMMIT_LINE = re.compile(r"dataset_commit:\s*([0-9a-f]{7,40})")
