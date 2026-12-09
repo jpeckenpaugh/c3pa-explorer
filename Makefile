@@ -15,7 +15,7 @@ fixture-db:
 	python3 tests/make_fixture_db.py --out data/explorer.db
 
 test-fixture:
-	python3 tests/make_fixture_db.py --out data/explorer.db && C3PA_DB_PATH=data/explorer.db PYTHON=python3 ./tests.sh
+	python3 tests/make_fixture_db.py --out data/explorer.db && C3PA_DB_PATH=data/explorer.db PYTHON=python3 ./scripts/tests.sh
 
 build-site:
 	python3 tools/build_site.py
