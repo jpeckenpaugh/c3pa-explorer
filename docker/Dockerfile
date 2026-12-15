@@ -5,14 +5,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PORT=8765 \
     C3PA_DB_PATH=/app/data/explorer.db
 
-# Install Node.js 20 (for the full scripted test suite) + minimal runtime deps.
-# Uses the NodeSource apt repo, which supports amd64 and arm64 on Debian.
+# Install Node.js 22 (for the full scripted test suite; matches CI and .nvmrc)
+# + minimal runtime deps. Uses the NodeSource apt repo (amd64 and arm64).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl gnupg \
     && mkdir -p /etc/apt/keyrings \
     && curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key \
        | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg \
-    && echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_20.x nodistro main" \
+    && echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main" \
        > /etc/apt/sources.list.d/nodesource.list \
     && apt-get update \
     && apt-get install -y --no-install-recommends nodejs \
@@ -23,10 +23,12 @@ RUN groupadd --system app && useradd --system --gid app --create-home --home-dir
 
 WORKDIR /app
 
-# Install Python deps first for layer caching.
-COPY requirements.txt ./
+# Install Python deps first for layer caching. requirements.lock is fully
+# pinned with hashes and is the install source; requirements.txt stays the
+# top-level input used to regenerate it.
+COPY requirements.txt requirements.lock ./
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements.txt
+    && pip install --no-cache-dir --require-hashes -r requirements.lock
 
 # Copy application source (filtered by .dockerignore).
 COPY . .

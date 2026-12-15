@@ -20,18 +20,29 @@ if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
     exit 1
 fi
 
+# Fixture profile: env > profile (tests/fixture-profile.json) > default.
+# Export the resolved DB path so the FastAPI fixture generator, Python tests
+# and JS parity/export tests all read the same SQLite file.
+PROFILE_DB_PATH="$("$PYTHON_BIN" scripts/fixture_profile.py --get db_path)"
+PROFILE_SNAPSHOT_ARCHIVE="$("$PYTHON_BIN" scripts/fixture_profile.py --get snapshot.archive)"
+PROFILE_SNAPSHOT_SHA="$("$PYTHON_BIN" scripts/fixture_profile.py --get snapshot.archive_sha256)"
+DB_PATH="${C3PA_DB_PATH:-$PROFILE_DB_PATH}"
+export C3PA_DB_PATH="$DB_PATH"
+
+echo "=== Running C3PA Explorer Test Suite ==="
+echo "profile: ${C3PA_FIXTURE_PROFILE:-tests/fixture-profile.json}"
+echo "db     : $DB_PATH"
+echo "snapshot: $PROFILE_SNAPSHOT_ARCHIVE (sha256: $PROFILE_SNAPSHOT_SHA)"
+
 # In CI the fixture DB is a hard dependency: fail here instead of letting the
 # fixture generator skip and silently dropping the parity evidence.
 if [ -n "${CI:-}${GITHUB_ACTIONS:-}" ]; then
-    DB_PATH="${C3PA_DB_PATH:-data/explorer.db}"
     if [ ! -f "$DB_PATH" ]; then
         echo "Error: CI fixture database not found at $DB_PATH."
-        echo "Build it first: python tests/make_fixture_db.py --out data/explorer.db"
+        echo "Build it first: $PYTHON_BIN tests/make_fixture_db.py"
         exit 1
     fi
 fi
-
-echo "=== Running C3PA Explorer Test Suite ==="
 
 echo "--- Python Backend API Tests ---"
 PYTHONPATH=. "$PYTHON_BIN" -m unittest discover -s tests -p "test_*.py" -v
@@ -41,6 +52,9 @@ echo "--- Colab Notebook Source Sync Check ---"
 
 echo "--- Browser Parity: FastAPI Fixture Generator ---"
 PYTHONPATH=. "$PYTHON_BIN" tests/gen_fastapi_fixtures.py
+
+echo "--- Browser Export Parity: FastAPI Preview Generator ---"
+PYTHONPATH=. "$PYTHON_BIN" tests/gen_export_fixtures.py
 
 echo "--- JS Frontend Unit Tests ---"
 node --test tests/frontend/*.test.js
@@ -59,3 +73,6 @@ node --test tests/jbrowser_published.test.js
 
 echo "--- JS Browser Edition Export Port Tests ---"
 node --test tests/jbrowser_export.test.js
+
+echo "--- JS Browser Edition Export Parity (API vs browser) Tests ---"
+node --test tests/jbrowser_export_parity.test.js

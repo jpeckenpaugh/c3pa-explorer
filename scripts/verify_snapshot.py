@@ -11,6 +11,15 @@ Two modes:
 Stdlib only. Usage:
     python scripts/verify_snapshot.py --mode head
     python scripts/verify_snapshot.py --mode full
+    python scripts/verify_snapshot.py --mode full --ref <git-sha>
+
+When --ref (or C3PA_SNAPSHOT_REF) is supplied, the raw.githubusercontent.com URL
+for that ref is tried first, so CI verifies the exact tested commit rather than
+whatever mutable `main` currently points at. If the pinned URL is unavailable
+it falls back to the URL recorded in builds.json.
+
+Default mode precedence: --mode > C3PA_SNAPSHOT_VERIFY_MODE > fixture profile
+snapshot.verify_mode > head.
 """
 
 import argparse
@@ -21,6 +30,7 @@ import os
 import sys
 import tarfile
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,12 +40,36 @@ if not os.path.exists(BUILDS_PATH):
 USER_AGENT = "c3pa-explorer-snapshot-verifier/1.0"
 
 
+def default_mode():
+    env_mode = os.environ.get("C3PA_SNAPSHOT_VERIFY_MODE") or ""
+    if env_mode:
+        return env_mode
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from fixture_profile import resolve_profile
+        return resolve_profile()["snapshot.verify_mode"]
+    except SystemExit:
+        raise
+    except Exception:
+        return "head"
+
+
 def parse_args(argv):
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--mode", choices=("head", "full"), default="head")
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--mode", choices=("head", "full"), default=None,
+                    help="verification mode (default: env/profile, then head)")
+    ap.add_argument("--ref", default=None,
+                    help="git ref/SHA to prefer for the raw snapshot URL "
+                         "(default: C3PA_SNAPSHOT_REF env)")
     ap.add_argument("--builds", default=BUILDS_PATH, help="snapshot registry json")
     ap.add_argument("--timeout", type=float, default=60.0, help="HTTP timeout seconds")
-    return ap.parse_args(argv)
+    args = ap.parse_args(argv)
+    if args.mode is None:
+        args.mode = default_mode()
+    if args.ref is None:
+        args.ref = os.environ.get("C3PA_SNAPSHOT_REF") or ""
+    return args
 
 
 def load_entry(path):
@@ -51,9 +85,9 @@ def request(url, method, timeout):
     return urllib.request.urlopen(req, timeout=timeout)
 
 
-def check_head(entry, timeout):
+def check_head(entry, timeout, ref=""):
     url = entry["url"]
-    candidates = candidate_urls(url)
+    candidates = candidate_urls(url, ref)
     last_err = None
     for u in candidates:
         print(f"HEAD {u}")
@@ -61,10 +95,12 @@ def check_head(entry, timeout):
             with request(u, "HEAD", timeout) as res:
                 status = res.status
             if status == 200:
-                if u != url:
-                    print(f"  HTTP 200 OK (legacy location; recorded URL will be valid after merge): {u}")
-                else:
+                if u == url:
                     print("  HTTP 200 OK")
+                elif ref and f"/{ref}/" in u:
+                    print(f"  HTTP 200 OK (pinned ref {ref})")
+                else:
+                    print("  HTTP 200 OK (legacy location; recorded URL will be valid after merge)")
                 return
             last_err = f"canonical URL returned HTTP {status}: {u}"
         except urllib.error.HTTPError as exc:
@@ -76,19 +112,30 @@ def check_head(entry, timeout):
     raise SystemExit(last_err)
 
 
-def candidate_urls(url):
-    candidates = [url]
+def candidate_urls(url, ref=""):
+    candidates = []
+    if ref:
+        parsed = urllib.parse.urlparse(url)
+        parts = parsed.path.lstrip("/").split("/", 4)
+        # raw.githubusercontent.com/<owner>/<repo>/<branch>/<path...>
+        if parsed.netloc == "raw.githubusercontent.com" and len(parts) == 5:
+            owner, repo, first, remainder = parts[0], parts[1], parts[3], parts[4]
+            pinned = f"https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{first}/{remainder}"
+            candidates.append(pinned)
+    candidates.append(url)
     if "/main/snapshots/" in url:
         candidates.append(url.replace("/main/snapshots/", "/main/"))
     elif "/main/" in url:
         name = url.rsplit("/main/", 1)[1]
         if "/" not in name:
             candidates.append(url.replace("/main/" + name, "/main/snapshots/" + name))
-    return candidates
+    # De-duplicate while preserving preference order.
+    seen = set()
+    return [u for u in candidates if not (u in seen or seen.add(u))]
 
 
-def check_full(entry, timeout):
-    candidates = candidate_urls(entry["url"])
+def check_full(entry, timeout, ref=""):
+    candidates = candidate_urls(entry["url"], ref)
     archive = None
     url = candidates[0]
     last_err = None
@@ -101,8 +148,12 @@ def check_full(entry, timeout):
                     continue
                 archive = res.read()
                 url = u
-                if u != entry["url"]:
-                    print(f"  (legacy location; recorded URL will be valid after merge)")
+                if u == entry["url"]:
+                    pass
+                elif ref and f"/{ref}/" in u:
+                    print(f"  (downloaded pinned ref {ref})")
+                else:
+                    print("  (legacy location; recorded URL will be valid after merge)")
                 break
         except urllib.error.HTTPError as exc:
             last_err = f"canonical URL returned HTTP {exc.code}: {u}"
@@ -142,9 +193,9 @@ def main(argv=None):
     entry = load_entry(args.builds)
     try:
         if args.mode == "head":
-            check_head(entry, args.timeout)
+            check_head(entry, args.timeout, args.ref)
         else:
-            check_full(entry, args.timeout)
+            check_full(entry, args.timeout, args.ref)
     except urllib.error.HTTPError as exc:
         raise SystemExit(f"canonical URL returned HTTP {exc.code}: {entry['url']}") from exc
     except urllib.error.URLError as exc:

@@ -8,12 +8,19 @@ extracts its `explorer.db`, keeps the first N documents from each subset
 and the `manifest` provenance table. It never builds the 400-document corpus
 and needs no dataset submodule or network access.
 
+Defaults come from the checked-in fixture profile (`tests/fixture-profile.json`,
+overridable with `C3PA_FIXTURE_PROFILE`) with precedence:
+CLI flag > environment variable > profile > built-in default.
+See `scripts/fixture_profile.py` for the environment override names.
+
 Usage:
-    python tests/make_fixture_db.py --out data/explorer.db
-    C3PA_DB_PATH=data/explorer.db ./tests.sh
+    python tests/make_fixture_db.py
+    python tests/make_fixture_db.py --out /tmp/explorer.db --docs-per-subset 2
+    C3PA_DB_PATH=data/explorer.db ./scripts/tests.sh
 """
 
 import argparse
+import hashlib
 import json
 import os
 import sqlite3
@@ -23,25 +30,37 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from backend.db import SCHEMA  # noqa: E402
+from fixture_profile import resolve_profile  # noqa: E402
 
 DEFAULT_ARCHIVE = os.path.join(ROOT, "snapshots", "c3pa-db_v0.1_663586da.tar.gz")
-if not os.path.exists(DEFAULT_ARCHIVE):
-    DEFAULT_ARCHIVE = os.path.join(ROOT, "c3pa-db_v0.1_663586da.tar.gz")
 DEFAULT_OUT = os.path.join(ROOT, "data", "explorer.db")
 
 MANIFEST_SCHEMA = "CREATE TABLE IF NOT EXISTS manifest (key TEXT PRIMARY KEY, value TEXT)"
 
 
 def parse_args(argv):
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--archive", default=None,
-                    help="canonical snapshot tar.gz (default: latest builds.json entry)")
-    ap.add_argument("--out", default=DEFAULT_OUT, help="fixture DB path to write")
-    ap.add_argument("--docs-per-subset", type=int, default=5,
-                    help="documents to keep from each subset (default: 5)")
+                    help="canonical snapshot tar.gz (default: profile snapshot.archive, "
+                         "then builds.json registry)")
+    ap.add_argument("--out", default=None,
+                    help="fixture DB path to write (default: C3PA_DB_PATH > profile db_path)")
+    ap.add_argument("--docs-per-subset", type=int, default=None,
+                    help="documents to keep from each subset (default: "
+                         "C3PA_FIXTURE_DOCS_PER_SUBSET > profile docs_per_subset > 5)")
     return ap.parse_args(argv)
+
+
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def archive_path_from_registry():
@@ -105,11 +124,31 @@ def copy_docs(conn, doc_ids):
 
 def main(argv=None):
     args = parse_args(argv)
-    archive = os.path.abspath(args.archive or archive_path_from_registry())
+    resolved = resolve_profile()
+    profile_archive = resolved["snapshot.archive"]
+    archive = os.path.abspath(args.archive or profile_archive)
+    if args.archive and os.path.abspath(args.archive) != os.path.abspath(profile_archive):
+        # Explicit CLI archive: only enforce an expected hash if env supplies one.
+        expected_sha = os.environ.get("C3PA_FIXTURE_ARCHIVE_SHA256") or ""
+    else:
+        expected_sha = resolved["snapshot.archive_sha256"]
+    if not os.path.exists(archive) and not args.archive:
+        archive = os.path.abspath(archive_path_from_registry())
     if not os.path.exists(archive):
         raise SystemExit(f"canonical snapshot archive not found: {archive}")
 
-    out_path = os.path.abspath(args.out)
+    archive_sha = file_sha256(archive)
+    if expected_sha and archive_sha != expected_sha:
+        raise SystemExit(
+            f"snapshot archive SHA-256 mismatch for {archive}: "
+            f"got {archive_sha}, expected {expected_sha}"
+        )
+
+    out_path = os.path.abspath(args.out or resolved["db_path"])
+    docs_per_subset = (args.docs_per_subset if args.docs_per_subset is not None
+                       else resolved["docs_per_subset"])
+    if docs_per_subset < 1:
+        raise SystemExit("--docs-per-subset must be >= 1")
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     for suffix in ("", "-wal", "-shm"):
         try:
@@ -133,7 +172,7 @@ def main(argv=None):
             for subset in ("DB", "WS"):
                 rows = conn.execute(
                     "SELECT doc_id FROM src.documents WHERE subset = ? ORDER BY num LIMIT ?",
-                    (subset, args.docs_per_subset),
+                    (subset, docs_per_subset),
                 ).fetchall()
                 doc_ids.extend(r[0] for r in rows)
             if not doc_ids:
@@ -155,9 +194,12 @@ def main(argv=None):
     finally:
         conn.close()
 
+    print(f"profile: {resolved['profile_loaded'] or 'built-in defaults'}")
     print(f"source : {archive} ({member})")
+    print(f"archive_sha256: {archive_sha}")
     print(f"fixture: {out_path} ({os.path.getsize(out_path):,} bytes)")
-    print(f"docs   : {doc_ids[0]} .. {doc_ids[-1]} ({len(doc_ids)} total)")
+    print(f"fixture_sha256: {file_sha256(out_path)}")
+    print(f"docs   : {doc_ids[0]} .. {doc_ids[-1]} ({len(doc_ids)} total; {docs_per_subset}/subset)")
     print("counts : " + json.dumps(counts, sort_keys=True))
     return 0
 

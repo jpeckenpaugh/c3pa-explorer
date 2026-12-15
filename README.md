@@ -59,7 +59,15 @@ Run the test suite (Python API, JS unit, parity, snapshot, and export tests):
 ./scripts/tests.sh
 ```
 
-For the dataset-free CI-equivalent fixture path, see
+For the dataset-free CI-equivalent fixture path (no 400-document rebuild):
+
+```sh
+./scripts/install.sh --fixture   # lockfile deps + deterministic fixture DB
+make test-fixture                # or: PYTHON=.venv/bin/python ./scripts/tests.sh
+```
+
+The fixture profile (`tests/fixture-profile.json`) records the DB path, docs per
+subset and snapshot archive/hash; see
 [docs/development.md](docs/development.md#tests).
 
 For Docker, environment variables, and the full test matrix, see

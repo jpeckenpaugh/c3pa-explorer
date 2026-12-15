@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 if [ ! -d ".venv" ]; then
-    echo "Error: .venv not found. Run: python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt"
+    echo "Error: .venv not found. Run ./scripts/install.sh (or ./scripts/install.sh --fixture) first."
     exit 1
 fi
 

@@ -70,7 +70,7 @@ export function applyMaxDocLabelCap(rows, maxPct) {
       else if (r.label) labels = String(r.label).split(";").map((l) => l.trim()).filter((l) => l);
       if (!labels.length) labels = [r.verbatim_label || "unlabeled"];
 
-      const exceeded = labels.some((l) => labelCounts[l] ?? 0 >= maxAllowed);
+      const exceeded = labels.some((l) => (labelCounts[l] ?? 0) >= maxAllowed);
       if (!exceeded) {
         keptRows.push(r);
         for (const l of labels) labelCounts[l] = (labelCounts[l] ?? 0) + 1;

@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import initSqlJs from "../frontend/sqljs/vendor/sql.js/sql-wasm.js";
 import { extractSingleDbFromTarGz } from "../frontend/sqljs/js/core/snapshot-targz.js";
 import { createExportHandler } from "../frontend/sqljs/js/query/export-service.js";
+import { applyMaxDocLabelCap } from "../frontend/sqljs/js/query/export.js";
 import { parseUnitParams } from "../frontend/sqljs/js/query/filters.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -178,10 +179,57 @@ async function inflateRaw(data) {
   return out;
 }
 
-test("export: max doc label cap removes rows and is reported", async () => {
+test("export: max doc label cap removes rows and is reported (canonical snapshot, exact counts)", async () => {
   const params = parseUnitParams({ subset: "WS" });
   const r = createExportHandler(db).preview(params, { format: "csv", split: false, maxDocLabelPct: 5 });
   assert.equal(r.valid, true);
-  assert.ok(r.capped_units_removed >= 0);
+  // Exact FastAPI /api/export/preview counts on the canonical snapshot:
+  // original 64,847 WS units, cap 5% keeps 12,295 and removes 52,552.
+  assert.equal(r.original_total, 64847);
+  assert.equal(r.total_units, 12295);
+  assert.equal(r.capped_units_removed, 52552);
+  assert.deepEqual(r.counts, { data: 12295 });
   assert.equal(r.max_doc_label_pct, 5);
+});
+
+// Regression: `labelCounts[l] ?? 0 >= maxAllowed` parsed as
+// `labelCounts[l] ?? (0 >= maxAllowed)` because `>=` binds tighter than `??`,
+// which capped every label at one unit per document regardless of maxPct.
+test("export: applyMaxDocLabelCap enforces percentage cap per label on known input", () => {
+  const rows = [
+    ...Array.from({ length: 5 }, (_, i) => ({ id: `a${i + 1}`, doc_id: "D1", label: "A" })),
+    ...Array.from({ length: 3 }, (_, i) => ({ id: `b${i + 1}`, doc_id: "D1", label: "B" })),
+    ...Array.from({ length: 2 }, (_, i) => ({ id: `c${i + 1}`, doc_id: "D1", label: "C" })),
+  ];
+  // docTotal 10, maxPct 30 => maxAllowed = ceil(3) = 3 per label:
+  // A keeps a1..a3 (a4,a5 removed), B keeps all 3, C keeps all 2 => 8 kept, 2 removed.
+  const [kept, removed] = applyMaxDocLabelCap(rows, 30);
+  assert.equal(kept.length, 8);
+  assert.equal(removed, 2);
+  assert.deepEqual(
+    kept.map((r) => r.id),
+    ["a1", "a2", "a3", "b1", "b2", "b3", "c1", "c2"]
+  );
+});
+
+test("export: applyMaxDocLabelCap uses a floor of one unit and counts each label of multi-label rows", () => {
+  // docTotal 3, maxPct 10 => maxAllowed = max(1, ceil(0.3)) = 1.
+  const small = [
+    { id: "m1", doc_id: "D1", label: ["X", "Y"] },
+    { id: "m2", doc_id: "D1", label: ["X"] },
+    { id: "m3", doc_id: "D1", label: ["Y"] },
+  ];
+  const [keptSmall, removedSmall] = applyMaxDocLabelCap(small, 10);
+  assert.deepEqual(keptSmall.map((r) => r.id), ["m1"]);
+  assert.equal(removedSmall, 2);
+
+  // docTotal 10, maxPct 20 => maxAllowed = 2; only the first two stay.
+  const sameLabel = Array.from({ length: 10 }, (_, i) => ({
+    id: `x${i + 1}`,
+    doc_id: "D2",
+    label: "SAME",
+  }));
+  const [keptSame, removedSame] = applyMaxDocLabelCap(sameLabel, 20);
+  assert.deepEqual(keptSame.map((r) => r.id), ["x1", "x2"]);
+  assert.equal(removedSame, 8);
 });

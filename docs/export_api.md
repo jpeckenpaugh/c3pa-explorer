@@ -458,6 +458,11 @@ the Python edition. Re-running the same request does not re-randomize.
 The browser edition uses its own seeded PRNG. It is deterministic within that
 edition but is **not** byte-identical to CPython's Mersenne Twister. Do not
 assume that `seed=42` produces the same document assignment in both editions.
+Automated API-vs-browser export parity checks (`tests/export_cases.json`,
+`tests/gen_export_fixtures.py`, `tests/jbrowser_export_parity.test.js`) therefore
+cover unsplit totals and `max_doc_label_pct` cap counts, which must match
+exactly; split counts are intentionally out of scope unless the two PRNG
+implementations are unified.
 
 ### Ratio targeting
 

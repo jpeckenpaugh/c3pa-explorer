@@ -58,7 +58,9 @@ Every row keeps provenance (`source_html`, `source_csv`, `crawl_path`); the `ali
 ├── docker/                   # Dockerfile + compose
 ├── .github/workflows/        # CI + Pages workflow
 ├── Makefile                  # local + Docker convenience targets
-├── requirements.txt          # pinned Python dependencies
+├── requirements.txt          # top-level Python dependencies
+├── requirements.lock         # fully pinned, hash-verified Python lockfile
+├── tests/fixture-profile.json # DB path, docs/subset, snapshot archive/hash
 └── c3pa-sentence-label-parser/  # submodule (dataset/parser source for rebuilds)
 ```
 
@@ -67,5 +69,6 @@ Every row keeps provenance (`source_html`, `source_csv`, `crawl_path`); the `ali
 - Extraction/alignment is deterministic and rule-based; known edge cases and biases are documented in [extraction_logic.md](extraction_logic.md).
 - Data/model scope is C3PA/privacy-policy specific (CCPA/CPRA). Derived labels are measurement-relative (`unlabeled` is not a verified negative).
 - Browser edition runs on sql.js/WASM; very large snapshots may be limited by browser/device memory/perf (C3PA snapshot is manageable).
-- CI is fixture-backed (deterministic 10-doc fixture), not a full 400-doc ingest.
-- Python top-level deps are pinned, but transitive deps are not lockfile-pinned.
+- CI is fixture-backed (deterministic 10-doc fixture from `tests/fixture-profile.json`), not a full 400-doc ingest.
+- Python dependencies are fully pinned (including transitive deps) with hashes in `requirements.lock`; CI and Docker use Python 3.10/3.12 and Node 22.
+- Browser and FastAPI export splits use different seeded PRNGs, so split assignment intentionally differs across editions; unsplit totals and label-cap counts match exactly.

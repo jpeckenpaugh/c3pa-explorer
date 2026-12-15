@@ -1,0 +1,41 @@
+{
+  "_comment": "Shared API-vs-browser export preview cases. tests/gen_export_fixtures.py drives FastAPI /api/export/preview on the fixture DB and writes tests/expected/export_<id>.json; tests/jbrowser_export_parity.test.js drives the sql.js export port on the same DB and compares. Scope: unsplit totals and max_doc_label_pct cap counts, which are expected to match exactly. Split (train/eval/test) assignment intentionally differs between editions (CPython MT19937 vs browser seeded PRNG; see docs/export_api.md#seeded-determinism), so split counts are out of scope for exact parity.",
+  "cases": [
+    {
+      "id": "unsplit_default",
+      "params": {},
+      "opts": {"format": "csv", "split": false, "split_train": 80, "split_eval": 10, "split_test": 10, "seed": 42, "stratify": true, "exclude_other": false, "max_doc_label_pct": 0},
+      "expect": {"valid": true, "total_units": 3435, "original_total": 3435, "capped_units_removed": 0, "counts": {"data": 3435}}
+    },
+    {
+      "id": "unsplit_subset_db_limit",
+      "params": {"subset": "DB", "limit": "50", "offset": "0"},
+      "opts": {"format": "csv", "split": false, "split_train": 80, "split_eval": 10, "split_test": 10, "seed": 42, "stratify": true, "exclude_other": false, "max_doc_label_pct": 0},
+      "expect": {"valid": true, "total_units": 1500, "original_total": 1500, "capped_units_removed": 0, "counts": {"data": 1500}}
+    },
+    {
+      "id": "unsplit_exclude_others",
+      "params": {"exclude_labels": "Others"},
+      "opts": {"format": "csv", "split": false, "split_train": 80, "split_eval": 10, "split_test": 10, "seed": 42, "stratify": true, "exclude_other": false, "max_doc_label_pct": 0},
+      "expect": {"valid": true, "total_units": 1241, "original_total": 1241, "capped_units_removed": 0, "counts": {"data": 1241}}
+    },
+    {
+      "id": "capped_fixture_20",
+      "params": {},
+      "opts": {"format": "csv", "split": false, "split_train": 80, "split_eval": 10, "split_test": 10, "seed": 42, "stratify": true, "exclude_other": false, "max_doc_label_pct": 20},
+      "expect": {"valid": true, "total_units": 1995, "original_total": 3435, "capped_units_removed": 1440, "counts": {"data": 1995}}
+    },
+    {
+      "id": "capped_ws_5",
+      "params": {"subset": "WS"},
+      "opts": {"format": "csv", "split": false, "split_train": 80, "split_eval": 10, "split_test": 10, "seed": 42, "stratify": true, "exclude_other": false, "max_doc_label_pct": 5},
+      "expect": {"valid": true, "total_units": 349, "original_total": 1935, "capped_units_removed": 1586, "counts": {"data": 349}}
+    },
+    {
+      "id": "capped_json_db_10",
+      "params": {"subset": "DB"},
+      "opts": {"format": "json", "split": false, "split_train": 80, "split_eval": 10, "split_test": 10, "seed": 42, "stratify": true, "exclude_other": false, "max_doc_label_pct": 10},
+      "expect": {"valid": true, "total_units": 740, "original_total": 1500, "capped_units_removed": 760, "counts": {"data": 740}}
+    }
+  ]
+}

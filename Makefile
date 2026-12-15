@@ -1,27 +1,38 @@
-.PHONY: install run test fixture-db test-fixture build-site serve-static parse clean \
+.PHONY: install install-fixture run test fixture-db test-fixture build-site serve-static parse clean \
 	docker-build docker-up docker-down docker-run docker-test docker-shell
+
+# Interpreter selection: env/CLI PYTHON > repo .venv > python3.12 > python3.
+# Override with `make test-fixture PYTHON=/path/to/python` if needed.
+PYTHON ?= $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; elif command -v python3.12 >/dev/null 2>&1; then echo python3.12; else echo python3; fi)
 
 # Local (no Docker required) -------------------------------------------------
 install:
 	./scripts/install.sh
 
+install-fixture:
+	./scripts/install.sh --fixture
+
 run:
 	./scripts/run.sh
 
 test:
-	./scripts/tests.sh
+	PYTHON="$(PYTHON)" ./scripts/tests.sh
 
+# Fixture DB path, archive and docs-per-subset come from the checked-in
+# fixture profile (tests/fixture-profile.json); env C3PA_DB_PATH,
+# C3PA_FIXTURE_ARCHIVE, C3PA_FIXTURE_DOCS_PER_SUBSET override it.
 fixture-db:
-	python3 tests/make_fixture_db.py --out data/explorer.db
+	"$(PYTHON)" tests/make_fixture_db.py
 
 test-fixture:
-	python3 tests/make_fixture_db.py --out data/explorer.db && C3PA_DB_PATH=data/explorer.db PYTHON=python3 ./scripts/tests.sh
+	"$(PYTHON)" tests/make_fixture_db.py
+	PYTHON="$(PYTHON)" ./scripts/tests.sh
 
 build-site:
-	python3 tools/build_site.py
+	"$(PYTHON)" tools/build_site.py
 
 serve-static:
-	python3 tools/serve.py --port 8011
+	"$(PYTHON)" tools/serve.py --port 8011
 
 # Pass through script args, e.g.:
 #   make parse ARGS="--source /path/to/c3pa-llm-policies-dataset --db data/explorer.db"
